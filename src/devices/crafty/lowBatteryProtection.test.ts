@@ -33,7 +33,6 @@ const setup = (overrides: Partial<LowBatterySettings> = {}) => {
     heaterOff: vi.fn(async () => {
       heaterActive = false;
     }),
-    warnDevice: vi.fn(async () => {}),
     reportWarning: vi.fn(),
     reportShutdown: vi.fn(),
     reportError: vi.fn(),
@@ -108,7 +107,6 @@ describe("low-battery protection", () => {
 
     await h.settle();
 
-    expect(h.io.warnDevice).toHaveBeenCalledOnce();
     expect(h.io.reportWarning).toHaveBeenCalledWith({
       level: 10,
       threshold: 15,
@@ -197,7 +195,6 @@ describe("low-battery protection", () => {
     await h.settle();
 
     expect(h.io.reportWarning).toHaveBeenCalledOnce();
-    expect(h.io.warnDevice).toHaveBeenCalledOnce();
   });
 
   it("allows an intentional manual restart below the threshold", async () => {
@@ -221,7 +218,6 @@ describe("low-battery protection", () => {
     warningOnly.startSession();
     warningOnly.reading(10);
     await warningOnly.settle();
-    expect(warningOnly.io.warnDevice).toHaveBeenCalledOnce();
     expect(warningOnly.io.reportWarning).toHaveBeenCalledOnce();
     expect(warningOnly.io.heaterOff).not.toHaveBeenCalled();
 
@@ -229,7 +225,6 @@ describe("low-battery protection", () => {
     shutdownOnly.startSession();
     shutdownOnly.reading(10);
     await shutdownOnly.settle();
-    expect(shutdownOnly.io.warnDevice).not.toHaveBeenCalled();
     expect(shutdownOnly.io.reportWarning).not.toHaveBeenCalled();
     expect(shutdownOnly.io.heaterOff).toHaveBeenCalledOnce();
     expect(shutdownOnly.io.reportShutdown).toHaveBeenCalledOnce();
@@ -248,7 +243,6 @@ describe("low-battery protection", () => {
     neither.startSession();
     neither.reading(10);
     await neither.settle();
-    expect(neither.io.warnDevice).not.toHaveBeenCalled();
     expect(neither.io.reportWarning).not.toHaveBeenCalled();
     expect(neither.io.heaterOff).not.toHaveBeenCalled();
   });
@@ -333,9 +327,9 @@ describe("low-battery protection", () => {
     expect(confirmationFailure.io.reportShutdown).not.toHaveBeenCalled();
   });
 
-  it("still shuts down when the device warning fails", async () => {
+  it("still shuts down when the visual warning fails", async () => {
     const h = setup();
-    h.io.warnDevice.mockImplementation(async () => {
+    h.io.reportWarning.mockImplementation(() => {
       throw new Error("not supported");
     });
     h.startSession();
@@ -343,7 +337,6 @@ describe("low-battery protection", () => {
 
     await h.settle();
 
-    expect(h.io.reportError).toHaveBeenCalledWith("warning");
     expect(h.io.heaterOff).toHaveBeenCalledOnce();
   });
 
@@ -363,7 +356,7 @@ describe("low-battery protection", () => {
     h.reading(43);
     h.reading(42);
     await h.settle();
-    expect(h.io.warnDevice).toHaveBeenCalledOnce();
+    expect(h.io.reportWarning).toHaveBeenCalledOnce();
     h.setSettings({ threshold: 30, shutdownEnabled: true });
     await h.settle();
     expect(h.io.heaterOff).not.toHaveBeenCalled();

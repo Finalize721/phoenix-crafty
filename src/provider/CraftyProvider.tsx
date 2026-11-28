@@ -30,9 +30,7 @@ const CraftyStoreProvider = (props: {
           message:
             reason === "verification"
               ? m.crafty_lowBatteryVerificationFailed()
-              : reason === "warning"
-                ? m.crafty_lowBatteryDeviceWarningFailed()
-                : m.crafty_lowBatteryShutdownFailed(),
+              : m.crafty_lowBatteryShutdownFailed(),
         }),
     }
   );

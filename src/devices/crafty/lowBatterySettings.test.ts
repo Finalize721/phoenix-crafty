@@ -49,7 +49,7 @@ describe("low-battery settings", () => {
         threshold: 20,
         warningEnabled: true,
         shutdownEnabled: true,
-        deviceWarning: true,
+        visualWarning: true,
       }
     );
   });
@@ -74,7 +74,7 @@ describe("low-battery settings", () => {
           threshold: 25,
           warningEnabled: true,
           shutdownEnabled: true,
-          deviceWarning: true,
+          visualWarning: true,
         }),
       ],
     ]);
@@ -89,13 +89,22 @@ describe("low-battery settings", () => {
     });
   });
 
-  it("preserves old shutdown preferences without silently enabling the hardware warning", async () => {
+  it("preserves old shutdown preferences without silently enabling the visual warning", async () => {
     vi.resetModules();
     vi.stubGlobal("localStorage", storageMock(new Map([
       ["craftyLowBatteryProtection", JSON.stringify({ threshold: 35, warningEnabled: true, shutdownEnabled: true })],
     ])));
     const module = await import("./lowBatterySettings");
     expect(module.getLowBatterySettings()).toEqual({ threshold: 35, warningEnabled: false, shutdownEnabled: true });
+  });
+
+  it("does not migrate the former locate-signal warning", async () => {
+    vi.resetModules();
+    vi.stubGlobal("localStorage", storageMock(new Map([
+      ["craftyLowBatteryProtection", JSON.stringify({ threshold: 30, warningEnabled: true, shutdownEnabled: true, deviceWarning: true })],
+    ])));
+    const module = await import("./lowBatterySettings");
+    expect(module.getLowBatterySettings()).toEqual({ threshold: 30, warningEnabled: false, shutdownEnabled: true });
   });
 
   it("falls back to defaults for invalid stored values", async () => {
