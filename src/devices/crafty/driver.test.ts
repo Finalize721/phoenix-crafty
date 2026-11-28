@@ -91,6 +91,7 @@ const createServer = (firmware = "V03.01") => {
     }
   }
   const server = {
+    connected: true,
     getPrimaryService: async (serviceUuid: string) => ({
       getCharacteristic: async (uuid: string) => {
         requested.push(uuid);
@@ -123,6 +124,41 @@ describe("Crafty driver", () => {
     await driver.start();
     return { ...device, driver, state };
   };
+
+  it.each([true, false])("writes only the confirmed heater transition commands, leaveOff=%s", async (leaveOff) => {
+    const { driver, characteristics, writes } = await collect();
+    let heating = true;
+    const project = characteristicOf(characteristics, UUID.handleProjectRegister);
+    vi.spyOn(project, "readValue").mockImplementation(async () =>
+      new DataView(new Uint8Array([heating ? 0x10 : 0, 0]).buffer)
+    );
+    for (const [uuid, on] of [[UUID.heaterOn, true], [UUID.heaterOff, false]] as const) {
+      const characteristic = characteristicOf(characteristics, uuid);
+      const original = characteristic.writeValue.bind(characteristic);
+      vi.spyOn(characteristic, "writeValue").mockImplementation(async (value) => {
+        await original(value);
+        heating = on;
+      });
+    }
+    expect(await driver.experimentalVibration(leaveOff, () => true)).toBe(true);
+    const expected = [UUID.heaterOff, UUID.heaterOn, UUID.heaterOff, UUID.heaterOn, UUID.heaterOff];
+    if (!leaveOff) expected.push(UUID.heaterOn);
+    expect(writes.map((write) => write.uuid)).toEqual(expected);
+    expect(heating).toBe(!leaveOff);
+    await driver.dispose();
+  });
+
+  it("does not restart a heater when its driver is disposed during an experiment", async () => {
+    const { driver, characteristics, writes } = await collect();
+    const off = characteristicOf(characteristics, UUID.heaterOff);
+    const original = off.writeValue.bind(off);
+    vi.spyOn(off, "writeValue").mockImplementation(async (value) => {
+      await original(value);
+      await driver.dispose();
+    });
+    await expect(driver.experimentalVibration(false, () => true)).rejects.toThrow();
+    expect(writes.map((write) => write.uuid)).toEqual([UUID.heaterOff]);
+  });
 
   it("reads all values of a Crafty+", async () => {
     const { driver, state } = await collect();
