@@ -269,7 +269,7 @@
   "crafty_lowBatteryAppOnly": "These are app-side features: they need an active Bluetooth connection and the running app. Background execution is best-effort and cannot be guaranteed on suspended mobile browsers.",
   "crafty_lowBatteryThreshold": "Battery threshold",
   "crafty_lowBatteryWarning": "Visual battery warning",
-  "crafty_lowBatteryWarningHint": "Shows a message in the app. No vibration or device locate signal is triggered. A separate Crafty+ vibration command has not been verified.",
+  "crafty_lowBatteryWarningHint": "Shows a message in the app. No vibration or device locate signal is triggered by this option.",
   "crafty_lowBatteryShutdown": "Automatic heater shutdown",
   "crafty_lowBatteryShutdownHint": "Switches the heater off when the battery crosses the threshold after the target temperature has been reached once.",
   "crafty_lowBatteryWarningMessage": "Battery at {percentage}%.",
@@ -303,5 +303,8 @@
   "settings_colorRgb": "RGB",
   "settings_colorHue": "Hue",
   "settings_colorSaturation": "Saturation",
-  "settings_colorValue": "Brightness"
+  "settings_colorValue": "Brightness",
+  "crafty_lowBatteryExperimentalVibration": "Crafty+ vibration (experimental)",
+  "crafty_lowBatteryExperimentalVibrationHint": "Attempts five heater transitions (off/on/off/on/off) with automatic shutdown enabled, or six ending on without it. Only with active heating, device vibration enabled and the app visible. Actual vibration is firmware-dependent and untested on hardware. May reset the device timer or interrupt heating; on cancellation check the heater. Never uses the locate signal.",
+  "crafty_lowBatteryExperimentalVibrationFailed": "Experimental vibration interrupted or not confirmed. Check the heater state."
 }
