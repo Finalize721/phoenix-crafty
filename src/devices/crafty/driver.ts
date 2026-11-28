@@ -241,9 +241,9 @@ export const createCraftyDriver = (
         };
         const remaining = await readRegister(autoOffRemaining);
         const status = await readRegister(statusRegister2);
+        if (!canContinue()) throw new Error("Heater experiment cancelled");
         if (remaining <= VIBRATION_SEQUENCE_LIMIT_MS / 1000 ||
-            (status & StatusRegister2Bit.DISABLE_VIBRATION) !== 0 ||
-            !canContinue()) return false;
+            (status & StatusRegister2Bit.DISABLE_VIBRATION) !== 0) return false;
         await runHeaterVibration({
           allowed: () => canContinue() &&
             Date.now() - requestedAt < VIBRATION_SEQUENCE_LIMIT_MS,
@@ -254,8 +254,10 @@ export const createCraftyDriver = (
             return isHeaterActive(register);
           },
           writeHeating: async (on) => {
-            if (on && (await readRegister(battery)) <= 0)
-              throw new Error("Battery empty");
+            if (on) {
+              const level = await readRegister(battery);
+              if (level <= 0 || level > 100) throw new Error("Invalid battery level");
+            }
             if (!canContinue() || Date.now() - requestedAt >= VIBRATION_SEQUENCE_LIMIT_MS)
               throw new Error("Heater experiment cancelled");
             await (on ? heaterOn : heaterOff).writeValue(encodeHeaterCommand());
