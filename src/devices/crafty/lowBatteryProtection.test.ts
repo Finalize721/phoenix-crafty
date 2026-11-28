@@ -36,6 +36,7 @@ const setup = (overrides: Partial<LowBatterySettings> = {}) => {
     experimentalVibration: vi.fn(async (leaveOff: boolean, allowed: () => boolean) => {
       if (!allowed()) throw new Error("cancelled");
       heaterActive = !leaveOff;
+      return true;
     }),
     reportWarning: vi.fn(),
     reportShutdown: vi.fn(),
@@ -147,6 +148,25 @@ describe("low-battery protection", () => {
     h.reading(14);
     await h.settle();
     expect(h.io.experimentalVibration).toHaveBeenCalledOnce();
+  });
+
+  it("still performs normal shutdown when the experiment was skipped", async () => {
+    const h = setup({ experimentalVibration: true });
+    h.io.experimentalVibration.mockResolvedValueOnce(false);
+    h.startSession();
+    h.reading(15);
+    await h.settle();
+    expect(h.io.heaterOff).toHaveBeenCalledOnce();
+  });
+
+  it("does not issue further commands after an interrupted experiment", async () => {
+    const h = setup({ experimentalVibration: true });
+    h.io.experimentalVibration.mockRejectedValueOnce(new Error("cancelled"));
+    h.startSession();
+    h.reading(15);
+    await h.settle();
+    expect(h.io.heaterOff).not.toHaveBeenCalled();
+    expect(h.io.reportError).toHaveBeenCalledWith("vibration");
   });
 
   it("does not run the experiment by default", async () => {
