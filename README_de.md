@@ -1,6 +1,6 @@
 # Crafty Atelier
 
-Inoffizieller, auf den Crafty+ ausgerichteter Fork der [Reactive Volcano App](https://github.com/firsttris/reactive-volcano-app) mit zusätzlichen Akkufunktionen, automatischer Verbindung unter Android und individuell anpassbarer Oberfläche.
+Inoffizieller, auf den Crafty+ ausgerichteter Fork der [Reactive Volcano App](https://github.com/firsttris/reactive-volcano-app) mit zusätzlichen Akkufunktionen, Verbindung zum zuletzt verwendeten Gerät per Knopfdruck und individuell anpassbarer Oberfläche.
 
 **[Crafty Atelier öffnen](https://finalize721.github.io/phoenix-crafty/)** · [English](README.md) · [Originalprojekt](https://github.com/firsttris/reactive-volcano-app)
 
@@ -11,7 +11,7 @@ Inoffizieller, auf den Crafty+ ausgerichteter Fork der [Reactive Volcano App](ht
 
 | Funktion | Beschreibung |
 |---|---|
-| Automatische Verbindung unter Android | Beim App-Start in Android Chrome wird automatisch versucht, das zuletzt autorisierte Gerät zu verbinden. Erneute Verbindungsversuche haben Vorrang vor der Geräteauswahl. |
+| Schnelle Wiederverbindung | Erneute Verbindungsversuche haben Vorrang vor der Geräteauswahl. Bei gespeicherter Browserberechtigung genügt nach dem App-Start ein Knopfdruck. |
 | Ladeprognose | Geschätzte Restladezeit und Endzeit bis 99 % anhand lokaler Akkudaten und aktueller Beobachtungen. Historische Vorschau auch bei unbestätigtem Ladestatus. |
 | Akkudiagnose | Export von Akkumessungen, Prognoseverläufen und Berechnungsdetails als JSON zur Fehlersuche. |
 | Ladebenachrichtigung | Browserbenachrichtigung bei 99 %, sofern unterstützt und autorisiert. |
@@ -37,7 +37,7 @@ Falls Chrome wiederholt zur Geräteauswahl auffordert, folgende Adresse öffnen:
 
 **Use the new permissions backend for Web Bluetooth** auf Enabled setzen, sofern verfügbar, Chrome neu starten und das Gerät erneut autorisieren. Dies hat auf dem Android-Gerät des Fork-Entwicklers funktioniert. Die Verfügbarkeit hängt von Browser und Version ab.
 
-Die App speichert die Geräte-ID lokal und ruft das autorisierte Gerät über `navigator.bluetooth.getDevices()` ab. Die Berechtigung selbst verwaltet Chrome. Automatisches Verbinden erfordert ein erreichbares Gerät und kann Browserberechtigungen nicht umgehen.
+Die App speichert die Geräte-ID lokal und ruft das autorisierte Gerät über `navigator.bluetooth.getDevices()` ab. Die Berechtigung selbst verwaltet Chrome. Nach dem App-Start genügt ein Knopfdruck auf „Verbinden“ für das bekannte Gerät. Nach einem Verbindungsabbruch bleibt die automatische Wiederverbindung erhalten. Das Gerät muss erreichbar sein; Browserberechtigungen können nicht umgangen werden.
 
 ## Akku- und Session-Funktionen
 
