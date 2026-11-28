@@ -86,11 +86,14 @@ An app added to the home screen *from Safari* cannot use Bluetooth. Use Bluefy's
 4. The app detects the device type from its name and opens the matching screen: the desktop control
    with workflows, or the portable control with boost modes and battery.
 
-Connections are not remembered between visits: browsers require a tap on *Connect* each time, so no
-web page can connect to your device without you knowing.
+The app remembers the last device locally. When the browser retains its Bluetooth permission,
+*Connect <device>* connects with one tap without the device chooser. Otherwise, use *Connect Device*
+to authorize it again. The app does not initiate a connection on startup.
+See [troubleshooting](troubleshooting.md) for Chromium permissions settings.
 
 Use the power button in the header to disconnect. If the connection drops (out of range, device
-switched off), the app returns to the connect screen and tells you the connection was lost.
+switched off), the app attempts to reconnect automatically. If that fails, it returns to the connect
+screen and reports the lost connection.
 
 ## Install as an app
 

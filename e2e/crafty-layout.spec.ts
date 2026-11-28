@@ -97,3 +97,30 @@ test.describe("German locale", () => {
     await expect(page.locator(".palette-popover")).not.toContainText("Base color");
   });
 });
+
+test.describe("Android remembered-device startup", () => {
+  test.use({
+    userAgent: "Mozilla/5.0 (Linux; Android 15; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36",
+  });
+
+  test("waits for a tap and connects without reopening the chooser", async ({ page, bluetoothDevice }) => {
+    await page.addInitScript(() => localStorage.setItem("lastBluetoothDevice", JSON.stringify({
+      id: "mock-crafty",
+      name: "STORZ&BICKEL",
+      type: "CRAFTY",
+    })));
+    await bluetoothDevice("CRAFTY", { remembered: true, advertises: true });
+    await page.goto("/");
+    const connect = page.getByRole("button", { name: /Connect Crafty/ });
+    await expect(connect).toContainText("In range");
+    await expect(connect).toBeVisible();
+    expect(await page.evaluate(() => (navigator as unknown as {
+      bluetooth: import("./helpers/bluetooth-mock").MockBluetooth;
+    }).bluetooth._currentDevice?.gatt?.connected)).toBe(false);
+    await connect.click();
+    await page.waitForURL(/crafty/);
+    expect(await page.evaluate(() => (navigator as unknown as {
+      bluetooth: import("./helpers/bluetooth-mock").MockBluetooth;
+    }).bluetooth._requestDeviceCalls)).toBe(0);
+  });
+});
