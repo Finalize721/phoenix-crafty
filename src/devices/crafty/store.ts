@@ -320,6 +320,8 @@ export const createCraftyStore = (
     heaterOff: () => driver.heaterOff(),
     experimentalVibration: (leaveOff, allowed) => {
       const epoch = vibrationEpoch;
+      if (document.visibilityState !== "visible" || !derived.isVibrationOn())
+        return Promise.resolve(false);
       return driver.experimentalVibration(leaveOff, () =>
         epoch === vibrationEpoch && document.visibilityState === "visible" &&
         derived.isVibrationOn() && allowed()
