@@ -12,7 +12,7 @@ const setup = () => {
     now: () => time,
     wait: vi.fn(async (ms: number) => { time += ms; }),
   };
-  return { io, cancel: () => { allowed = false; }, setHeating: (on: boolean) => { heating = on; } };
+  return { io, cancel: () => { allowed = false; }, setHeating: (on: boolean) => { heating = on; }, advance: (ms: number) => { time += ms; } };
 };
 
 describe("experimental heater transitions", () => {
@@ -48,11 +48,8 @@ describe("experimental heater transitions", () => {
 
   it("never restarts after an expired time budget", async () => {
     const h = setup();
-    h.io.wait.mockImplementationOnce(async () => { h.io.now = () => 10_000; });
-    // The injected clock is captured once; instead advance the original clock below.
-    const clock = vi.fn().mockReturnValueOnce(0).mockReturnValueOnce(0)
-      .mockReturnValueOnce(0).mockReturnValueOnce(0).mockReturnValue(10_000);
-    await expect(runHeaterVibration({ ...h.io, now: clock }, false)).rejects.toThrow();
+    h.io.wait.mockImplementationOnce(async () => h.advance(10_000));
+    await expect(runHeaterVibration(h.io, false)).rejects.toThrow();
     expect(h.io.writeHeating.mock.calls).toEqual([[false]]);
   });
 });
