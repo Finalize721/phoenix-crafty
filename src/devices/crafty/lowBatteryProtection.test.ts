@@ -118,7 +118,7 @@ describe("low-battery protection", () => {
     expect(h.io.reportShutdown).toHaveBeenCalledOnce();
   });
 
-  it("defers the action until the target temperature is reached", async () => {
+  it("defers only shutdown, not the locate warning, until the target temperature is reached", async () => {
     const h = setup();
     h.setSetpoint(false);
     h.startSession();
@@ -131,7 +131,48 @@ describe("low-battery protection", () => {
     h.setSetpoint(true);
     await h.settle();
 
-    expect(h.io.reportWarning).toHaveBeenCalledOnce();
+    expect(h.io.reportWarning).not.toHaveBeenCalled();
+    expect(h.io.warnDevice).not.toHaveBeenCalled();
+    expect(h.io.heaterOff).toHaveBeenCalledOnce();
+  });
+
+  it("does not locate when the target temperature is reached with no battery crossing", async () => {
+    const h = setup({ shutdownEnabled: false });
+    h.setSetpoint(false);
+    h.startSession();
+    h.setSetpoint(true);
+    await h.settle();
+    expect(h.io.warnDevice).not.toHaveBeenCalled();
+    h.reading(15);
+    await h.settle();
+    expect(h.io.warnDevice).toHaveBeenCalledOnce();
+  });
+
+  it("does not replay a warm-up crossing on reaching temperature or a later low reading", async () => {
+    const h = setup({ shutdownEnabled: false });
+    h.setSetpoint(false);
+    h.startSession();
+    h.reading(15);
+    h.setSetpoint(true);
+    h.reading(14);
+    await h.settle();
+    expect(h.io.warnDevice).not.toHaveBeenCalled();
+    h.reading(16);
+    h.reading(15);
+    await h.settle();
+    expect(h.io.warnDevice).toHaveBeenCalledOnce();
+  });
+
+  it("suppresses locate if temperature is reached again during fresh verification", async () => {
+    const h = setup();
+    h.startSession();
+    h.setSetpoint(false);
+    h.io.refreshLiveState.mockImplementationOnce(async () => {
+      h.setSetpoint(true);
+    });
+    h.reading(15);
+    await h.settle();
+    expect(h.io.warnDevice).not.toHaveBeenCalled();
     expect(h.io.heaterOff).toHaveBeenCalledOnce();
   });
 
