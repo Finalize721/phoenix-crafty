@@ -234,8 +234,13 @@ export const createCraftyDriver = (
       await queue.add(async () => {
         if (!canContinue() || Date.now() - requestedAt >= VIBRATION_SEQUENCE_LIMIT_MS)
           throw new Error("Heater experiment cancelled");
-        const remaining = parseUint16(await autoOffRemaining.readValue());
-        const status = parseUint16(await statusRegister2.readValue());
+        const readRegister = async (characteristic: Characteristic) => {
+          const value = await characteristic.readValue();
+          if (value.byteLength < 2) throw new Error("Incomplete device status");
+          return parseUint16(value);
+        };
+        const remaining = await readRegister(autoOffRemaining);
+        const status = await readRegister(statusRegister2);
         if (remaining <= VIBRATION_SEQUENCE_LIMIT_MS / 1000 ||
             (status & StatusRegister2Bit.DISABLE_VIBRATION) !== 0 ||
             !canContinue()) throw new Error("Heater experiment not eligible");
@@ -243,13 +248,13 @@ export const createCraftyDriver = (
           allowed: () => canContinue() &&
             Date.now() - requestedAt < VIBRATION_SEQUENCE_LIMIT_MS,
           readHeating: async () => {
-            const register = parseUint16(await projectRegister.readValue());
+            const register = await readRegister(projectRegister);
             if (register & ProjectRegisterBit.FACTORY_RESET_REQUIRED)
               throw new Error("Device needs attention");
             return isHeaterActive(register);
           },
           writeHeating: async (on) => {
-            if (on && parseUint16(await battery.readValue()) <= 0)
+            if (on && (await readRegister(battery)) <= 0)
               throw new Error("Battery empty");
             if (!canContinue() || Date.now() - requestedAt >= VIBRATION_SEQUENCE_LIMIT_MS)
               throw new Error("Heater experiment cancelled");
