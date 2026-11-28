@@ -17,7 +17,7 @@ export interface LowBatteryProtectionIo {
   refreshLiveState: () => Promise<void>;
   stopSessionExtension: () => void;
   heaterOff: () => Promise<void>;
-  experimentalVibration?: (leaveOff: boolean, allowed: () => boolean) => Promise<void>;
+  experimentalVibration?: (leaveOff: boolean, allowed: () => boolean) => Promise<boolean>;
   reportWarning?: (details: { level: number; threshold: number }) => void;
   reportShutdown?: () => void;
   reportError?: (reason: LowBatteryErrorReason) => void;
@@ -107,18 +107,26 @@ export const createLowBatteryProtection = (io: LowBatteryProtectionIo) => {
         try {
           if (allowed()) {
             io.stopSessionExtension();
-            await io.experimentalVibration(leaveOff, allowed);
-            await io.refreshLiveState();
-            if (!disposed && leaveOff) {
-              if (io.isHeaterActive()) reportError("confirmation");
-              else io.reportShutdown?.();
+            const completed = await io.experimentalVibration(leaveOff, allowed);
+            if (completed) {
+              await io.refreshLiveState();
+              if (!disposed && leaveOff) {
+                if (io.isHeaterActive()) reportError("confirmation");
+                else io.reportShutdown?.();
+              }
+              return;
             }
-            return;
+            // No transitions were sent. Normal shutdown can still proceed.
+            if (!disposed) reportError("vibration");
           }
         } catch {
           if (!disposed) reportError("vibration");
-          // Never retry the sequence. A requested ordinary shutdown may
-          // still be performed below if the heater is active.
+          // A sequence may have been partly executed or manually cancelled.
+          // Do not issue further heater commands after an ambiguous failure.
+          if (!disposed) {
+            try { await io.refreshLiveState(); } catch { /* disconnected */ }
+          }
+          return;
         } finally {
           cycling = false;
           const current = io.getBattery();
