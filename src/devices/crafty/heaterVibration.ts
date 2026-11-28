@@ -24,14 +24,14 @@ export async function runHeaterVibration(
     if (!io.allowed() || now() >= deadline) throw new Error("Heater vibration cancelled");
   };
 
-  let expected = true;
+  let expected: boolean = true;
   const steps = leaveOff ? 5 : 6;
   for (let step = 0; step < steps; step++) {
     check();
     const actual = await io.readHeating();
     check();
     if (actual !== expected) throw new Error("Unexpected heater state");
-    const next = !expected;
+    const next: boolean = !expected;
     await io.writeHeating(next);
     check();
     await wait(SETTLE_MS);
