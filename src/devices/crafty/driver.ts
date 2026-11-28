@@ -164,7 +164,7 @@ export interface CraftyDriver {
   setStatusRegister2(value: number): Promise<void>;
   heaterOn(): Promise<void>;
   heaterOff(): Promise<void>;
-  experimentalVibration(leaveOff: boolean, allowed: () => boolean): Promise<void>;
+  experimentalVibration(leaveOff: boolean, allowed: () => boolean): Promise<boolean>;
   factoryReset(): Promise<void>;
   /** Re-reads the registers the analysis looks at */
   readDiagnostics(): Promise<void>;
@@ -228,10 +228,10 @@ export const createCraftyDriver = (
       const { heaterOn, heaterOff, projectRegister, statusRegister2, battery,
         autoOffRemaining } = characteristics;
       if (!isCraftyPlus(firmwareVersion) || !heaterOn || !heaterOff || !autoOffRemaining)
-        throw new Error("Heater experiment unavailable");
+        return false;
       const canContinue = () => !disposed && connected() && allowed();
       const requestedAt = Date.now();
-      await queue.add(async () => {
+      const completed = await queue.add(async () => {
         if (!canContinue() || Date.now() - requestedAt >= VIBRATION_SEQUENCE_LIMIT_MS)
           throw new Error("Heater experiment cancelled");
         const readRegister = async (characteristic: Characteristic) => {
@@ -243,7 +243,7 @@ export const createCraftyDriver = (
         const status = await readRegister(statusRegister2);
         if (remaining <= VIBRATION_SEQUENCE_LIMIT_MS / 1000 ||
             (status & StatusRegister2Bit.DISABLE_VIBRATION) !== 0 ||
-            !canContinue()) throw new Error("Heater experiment not eligible");
+            !canContinue()) return false;
         await runHeaterVibration({
           allowed: () => canContinue() &&
             Date.now() - requestedAt < VIBRATION_SEQUENCE_LIMIT_MS,
@@ -261,7 +261,9 @@ export const createCraftyDriver = (
             await (on ? heaterOn : heaterOff).writeValue(encodeHeaterCommand());
           },
         }, leaveOff);
+        return true;
       });
+      return completed === true;
     },
     async factoryReset() {
       await device.writeSequence([
