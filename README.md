@@ -1,6 +1,6 @@
 # Crafty Atelier
 
-An unofficial, Crafty+-focused fork of [Reactive Volcano App](https://github.com/firsttris/reactive-volcano-app), with additional battery tools, automatic connection on Android and customizable appearance.
+An unofficial, Crafty+-focused fork of [Reactive Volcano App](https://github.com/firsttris/reactive-volcano-app), with additional battery tools, one-tap reconnection to remembered devices and customizable appearance.
 
 **[Open Crafty Atelier](https://finalize721.github.io/phoenix-crafty/)** · [Deutsch](README_de.md) · [Original project](https://github.com/firsttris/reactive-volcano-app)
 
@@ -11,7 +11,7 @@ An unofficial, Crafty+-focused fork of [Reactive Volcano App](https://github.com
 
 | Feature | Description |
 |---|---|
-| Android auto-connect | Automatically attempts to connect to the last authorized device when the app starts in Android Chrome. Retrying the known device is preferred over opening the chooser again. |
+| Quick reconnect | Retrying the known device is preferred over opening the chooser again. Connect with one tap after startup when browser authorization is retained. |
 | Charging ETA | Estimated remaining time and completion time to 99%, using locally recorded battery history and live observations. Historical preview is also available when charging is unconfirmed. |
 | Battery diagnostics | Export battery observations, prediction traces and estimator diagnostics as JSON for troubleshooting. |
 | Charge notification | Browser notification at 99% when supported and authorized. |
@@ -37,7 +37,7 @@ If Chrome repeatedly asks you to select the same device, open:
 
 Enable **Use the new permissions backend for Web Bluetooth**, if the flag exists in your browser version, restart Chrome and authorize your device again. This has worked on the maintainer's Android device. Availability depends on the browser/version.
 
-The app remembers the device ID locally, then uses `navigator.bluetooth.getDevices()` to retrieve the browser-authorized device. The permission itself is controlled by Chrome. Automatic connection requires the device to be reachable and cannot bypass browser permissions.
+The app remembers the device ID locally, then uses `navigator.bluetooth.getDevices()` to retrieve the browser-authorized device. The permission itself is controlled by Chrome. Tap the remembered device's Connect button after startup. Reconnection after a dropped connection remains automatic. Both require the device to be reachable and cannot bypass browser permissions.
 
 ## Battery and session features
 
