@@ -40,6 +40,9 @@ export const createLowBatteryProtection = (io: LowBatteryProtectionIo) => {
   let ready = false;
   let handled = false;
   let pending = false;
+  let pendingWarning = false;
+  let lastReached = false;
+  let setpointArrival = 0;
   let attempts = 0;
   let busy = false;
   let disposed = false;
@@ -50,6 +53,7 @@ export const createLowBatteryProtection = (io: LowBatteryProtectionIo) => {
     ready = false;
     handled = false;
     pending = false;
+    pendingWarning = false;
     attempts = 0;
   };
   const stillCurrent = (token: number, limit: number) =>
@@ -63,6 +67,7 @@ export const createLowBatteryProtection = (io: LowBatteryProtectionIo) => {
   const execute = async (token: number, limit: number) => {
     busy = true;
     pending = false;
+    const warningArrival = setpointArrival;
     attempts++;
     try {
       try {
@@ -86,9 +91,16 @@ export const createLowBatteryProtection = (io: LowBatteryProtectionIo) => {
         return;
       }
 
+      // Never replay an earlier warning on reaching temperature, including
+      // when the transition occurs during the asynchronous verification.
+      const warn = settings.warningEnabled && pendingWarning &&
+        warningArrival === setpointArrival &&
+        !(io.isSetpointReached() && !lastReached);
+      if (!warn && !settings.shutdownEnabled) return;
       // Consume only a verified crossing, never an unsuccessful fresh read.
       handled = true;
-      if (settings.warningEnabled) {
+      pendingWarning = false;
+      if (warn) {
         try {
           await io.warnDevice();
           if (!disposed) io.reportWarning?.({ level: battery.level, threshold: limit });
@@ -126,6 +138,13 @@ export const createLowBatteryProtection = (io: LowBatteryProtectionIo) => {
     const battery = io.getBattery();
     const settings = io.getSettings();
     const heaterActive = io.isLoaded() && io.isCraftyPlus() && io.isHeaterActive();
+    const reached = io.isSetpointReached();
+    const justReached = reached && !lastReached;
+    lastReached = reached;
+    if (justReached) {
+      setpointArrival++;
+      pendingWarning = false;
+    }
     const newReading = battery.readingId !== lastReadingId;
     lastReadingId = battery.readingId;
 
@@ -135,6 +154,7 @@ export const createLowBatteryProtection = (io: LowBatteryProtectionIo) => {
         ready = false;
         handled = false;
         pending = false;
+        pendingWarning = false;
         attempts = 0;
       }
       active = false;
@@ -159,26 +179,33 @@ export const createLowBatteryProtection = (io: LowBatteryProtectionIo) => {
       threshold = settings.threshold;
       handled = false;
       pending = false;
+      pendingWarning = false;
       attempts = 0;
       // Changing a setting alone must not trigger the heater command.
       previousLevel = validLevel(battery.level) ? battery.level : undefined;
       return;
     }
     const enabled = settings.warningEnabled || settings.shutdownEnabled;
+    if (!settings.warningEnabled) pendingWarning = false;
     if (!enabled) pending = false;
     if (newReading && validLevel(battery.level)) {
       if (battery.level > settings.threshold) {
         pending = false;
+        pendingWarning = false;
         if (!handled) attempts = 0;
       }
       if (enabled && !handled && !busy && previousLevel !== undefined &&
           previousLevel > settings.threshold && battery.level <= settings.threshold) {
-        pending = true;
+        // During the initial heat-up, only shutdown may be deferred.
+        // Never queue a locate signal for the temperature-ready event.
+        pendingWarning = settings.warningEnabled && ready && !justReached;
+        pending = settings.shutdownEnabled || pendingWarning;
         attempts = 0;
       }
       previousLevel = battery.level;
     }
-    if (enabled && pending && !handled && !busy && ready &&
+    if (enabled && (settings.shutdownEnabled || pendingWarning) &&
+        pending && !handled && !busy && ready &&
         attempts < 3 && (newReading || becameReady)) {
       void execute(generation, settings.threshold);
     }
