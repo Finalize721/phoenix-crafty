@@ -313,13 +313,6 @@ export const createCraftyStore = (
       if (extension().active) session.stop();
     },
     heaterOff: () => driver.heaterOff(),
-    warnDevice: async () => {
-      if (derived.isFindMyActive()) return;
-      await driver.setStatusRegister2(
-        withBit(state.statusRegister2, StatusRegister2Bit.FIND_DEVICE, true)
-      );
-      if (!derived.isFindMyActive()) throw new Error("Locate signal not confirmed");
-    },
     reportWarning: lowBatteryNotifications?.onWarning,
     reportShutdown: lowBatteryNotifications?.onShutdown,
     reportError: lowBatteryNotifications?.onError,
