@@ -33,6 +33,10 @@ const setup = (overrides: Partial<LowBatterySettings> = {}) => {
     heaterOff: vi.fn(async () => {
       heaterActive = false;
     }),
+    experimentalVibration: vi.fn(async (leaveOff: boolean, allowed: () => boolean) => {
+      if (!allowed()) throw new Error("cancelled");
+      heaterActive = !leaveOff;
+    }),
     reportWarning: vi.fn(),
     reportShutdown: vi.fn(),
     reportError: vi.fn(),
@@ -130,6 +134,27 @@ describe("low-battery protection", () => {
     await h.settle();
 
     expect(h.io.reportWarning).toHaveBeenCalledOnce();
+    expect(h.io.heaterOff).toHaveBeenCalledOnce();
+  });
+
+  it.each([true, false])("runs the experimental sequence once, shutdown=%s", async (shutdownEnabled) => {
+    const h = setup({ experimentalVibration: true, warningEnabled: false, shutdownEnabled });
+    h.startSession();
+    h.reading(15);
+    await h.settle();
+    expect(h.io.experimentalVibration).toHaveBeenCalledWith(shutdownEnabled, expect.any(Function));
+    expect(h.io.heaterOff).not.toHaveBeenCalled();
+    h.reading(14);
+    await h.settle();
+    expect(h.io.experimentalVibration).toHaveBeenCalledOnce();
+  });
+
+  it("does not run the experiment by default", async () => {
+    const h = setup();
+    h.startSession();
+    h.reading(15);
+    await h.settle();
+    expect(h.io.experimentalVibration).not.toHaveBeenCalled();
     expect(h.io.heaterOff).toHaveBeenCalledOnce();
   });
 
