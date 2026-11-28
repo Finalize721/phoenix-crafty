@@ -1,7 +1,7 @@
 import type { CraftyUpdateOrigin } from "./driver";
 import type { LowBatterySettings } from "./lowBatterySettings";
 
-export type LowBatteryErrorReason = "verification" | "command" | "confirmation";
+export type LowBatteryErrorReason = "verification" | "command" | "confirmation" | "vibration";
 
 export interface LowBatteryProtectionIo {
   isLoaded: () => boolean;
@@ -17,6 +17,7 @@ export interface LowBatteryProtectionIo {
   refreshLiveState: () => Promise<void>;
   stopSessionExtension: () => void;
   heaterOff: () => Promise<void>;
+  experimentalVibration?: (leaveOff: boolean, allowed: () => boolean) => Promise<void>;
   reportWarning?: (details: { level: number; threshold: number }) => void;
   reportShutdown?: () => void;
   reportError?: (reason: LowBatteryErrorReason) => void;
@@ -40,6 +41,7 @@ export const createLowBatteryProtection = (io: LowBatteryProtectionIo) => {
   let pending = false;
   let attempts = 0;
   let busy = false;
+  let cycling = false;
   let disposed = false;
   let generation = 0;
 
@@ -77,7 +79,7 @@ export const createLowBatteryProtection = (io: LowBatteryProtectionIo) => {
       const battery = io.getBattery();
       const settings = io.getSettings();
       if (!validLevel(battery.level) || battery.level > limit) return;
-      if (!settings.warningEnabled && !settings.shutdownEnabled) return;
+      if (!settings.warningEnabled && !settings.shutdownEnabled && !settings.experimentalVibration) return;
       ready ||= io.isSetpointReached();
       if (!ready) {
         pending = true;
@@ -94,8 +96,41 @@ export const createLowBatteryProtection = (io: LowBatteryProtectionIo) => {
         }
       }
 
-      // The visual warning is independent of shutdown. Never switch on the
-      // heater or act on a different session.
+      if (settings.experimentalVibration && io.experimentalVibration) {
+        const leaveOff = settings.shutdownEnabled;
+        const allowed = () => !disposed && token === generation &&
+          io.isLoaded() && io.isCraftyPlus() &&
+          io.getSettings().experimentalVibration === true &&
+          io.getSettings().threshold === limit &&
+          io.getSettings().shutdownEnabled === leaveOff;
+        cycling = true;
+        try {
+          if (allowed()) {
+            io.stopSessionExtension();
+            await io.experimentalVibration(leaveOff, allowed);
+            await io.refreshLiveState();
+            if (!disposed && leaveOff) {
+              if (io.isHeaterActive()) reportError("confirmation");
+              else io.reportShutdown?.();
+            }
+            return;
+          }
+        } catch {
+          if (!disposed) reportError("vibration");
+          // Never retry the sequence. A requested ordinary shutdown may
+          // still be performed below if the heater is active.
+        } finally {
+          cycling = false;
+          const current = io.getBattery();
+          lastReadingId = current.readingId;
+          previousLevel = validLevel(current.level) ? current.level : undefined;
+          active = io.isHeaterActive();
+          handled = true;
+        }
+      }
+
+      // The visual warning is independent of shutdown. The normal shutdown
+      // path never sends an ON command.
       if (!stillCurrent(token, limit) || !io.getSettings().shutdownEnabled) return;
       try { io.stopSessionExtension(); } catch { /* still shut down */ }
       try {
@@ -123,6 +158,8 @@ export const createLowBatteryProtection = (io: LowBatteryProtectionIo) => {
     const battery = io.getBattery();
     const settings = io.getSettings();
     const heaterActive = io.isLoaded() && io.isCraftyPlus() && io.isHeaterActive();
+    // Do not interpret our temporary OFF/ON transitions as new sessions.
+    if (cycling) return;
     const newReading = battery.readingId !== lastReadingId;
     lastReadingId = battery.readingId;
 
@@ -161,7 +198,7 @@ export const createLowBatteryProtection = (io: LowBatteryProtectionIo) => {
       previousLevel = validLevel(battery.level) ? battery.level : undefined;
       return;
     }
-    const enabled = settings.warningEnabled || settings.shutdownEnabled;
+    const enabled = settings.warningEnabled || settings.shutdownEnabled || settings.experimentalVibration;
     if (!enabled) pending = false;
     if (newReading && validLevel(battery.level)) {
       if (battery.level > settings.threshold) {
