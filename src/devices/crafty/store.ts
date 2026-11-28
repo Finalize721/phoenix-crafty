@@ -155,6 +155,8 @@ export const createCraftyStore = (
     report: (active, message) => setExtension({ active, message }),
   });
   let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+  let vibrationEpoch = 0;
+  onCleanup(() => { vibrationEpoch++; });
   const refreshOnForeground = () => {
     if (document.visibilityState !== "visible" || !state.loaded) return;
     // Give pending notifications a brief opportunity to drain, then request
@@ -169,6 +171,7 @@ export const createCraftyStore = (
     }, 500);
   };
   const visibilityChanged = () => {
+    if (document.visibilityState !== "visible") vibrationEpoch++;
     if (document.visibilityState !== "visible" && extension().active)
       session.stop(
         m.crafty_extensionBackground()
@@ -221,6 +224,7 @@ export const createCraftyStore = (
       );
     },
     toggleHeater() {
+      vibrationEpoch++;
       const turnOn = !isHeaterActive(state.projectRegister);
       // Show the new state right away; the project register notification
       // confirms it
@@ -232,6 +236,7 @@ export const createCraftyStore = (
       return command.catch(logError("heater toggle"));
     },
     factoryReset() {
+      vibrationEpoch++;
       return driver.factoryReset().catch(logError("factory reset"));
     },
     setVibration(enabled: boolean) {
@@ -313,6 +318,15 @@ export const createCraftyStore = (
       if (extension().active) session.stop();
     },
     heaterOff: () => driver.heaterOff(),
+    experimentalVibration: (leaveOff, allowed) => {
+      const epoch = vibrationEpoch;
+      if (document.visibilityState !== "visible" || !derived.isVibrationOn())
+        return Promise.resolve(false);
+      return driver.experimentalVibration(leaveOff, () =>
+        epoch === vibrationEpoch && document.visibilityState === "visible" &&
+        derived.isVibrationOn() && allowed()
+      );
+    },
     reportWarning: lowBatteryNotifications?.onWarning,
     reportShutdown: lowBatteryNotifications?.onShutdown,
     reportError: lowBatteryNotifications?.onError,

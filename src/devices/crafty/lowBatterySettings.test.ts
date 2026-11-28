@@ -4,6 +4,7 @@ import {
   getLowBatterySettings,
   isValidLowBatteryThreshold,
   setLowBatteryShutdownEnabled,
+  setLowBatteryExperimentalVibration,
   setLowBatteryThreshold,
   setLowBatteryWarningEnabled,
 } from "./lowBatterySettings";
@@ -17,6 +18,7 @@ afterEach(() => {
   setLowBatteryThreshold(DEFAULT_LOW_BATTERY_SETTINGS.threshold);
   setLowBatteryWarningEnabled(false);
   setLowBatteryShutdownEnabled(false);
+  setLowBatteryExperimentalVibration(false);
   vi.unstubAllGlobals();
   vi.resetModules();
 });
@@ -43,15 +45,25 @@ describe("low-battery settings", () => {
       threshold: 20,
       warningEnabled: true,
       shutdownEnabled: true,
+      experimentalVibration: false,
     });
     expect(JSON.parse(storage.get("craftyLowBatteryProtection") ?? "")).toEqual(
       {
         threshold: 20,
         warningEnabled: true,
         shutdownEnabled: true,
+        experimentalVibration: false,
         visualWarning: true,
       }
     );
+  });
+
+  it("persists experimental vibration only when explicitly enabled", () => {
+    const storage = new Map<string, string>();
+    vi.stubGlobal("localStorage", storageMock(storage));
+    expect(getLowBatterySettings().experimentalVibration).toBe(false);
+    setLowBatteryExperimentalVibration(true);
+    expect(JSON.parse(storage.get("craftyLowBatteryProtection") ?? "").experimentalVibration).toBe(true);
   });
 
   it("rejects invalid threshold updates", () => {
@@ -74,6 +86,7 @@ describe("low-battery settings", () => {
           threshold: 25,
           warningEnabled: true,
           shutdownEnabled: true,
+          experimentalVibration: false,
           visualWarning: true,
         }),
       ],
@@ -86,6 +99,7 @@ describe("low-battery settings", () => {
       threshold: 25,
       warningEnabled: true,
       shutdownEnabled: true,
+      experimentalVibration: false,
     });
   });
 
@@ -95,7 +109,7 @@ describe("low-battery settings", () => {
       ["craftyLowBatteryProtection", JSON.stringify({ threshold: 35, warningEnabled: true, shutdownEnabled: true })],
     ])));
     const module = await import("./lowBatterySettings");
-    expect(module.getLowBatterySettings()).toEqual({ threshold: 35, warningEnabled: false, shutdownEnabled: true });
+    expect(module.getLowBatterySettings()).toEqual({ threshold: 35, warningEnabled: false, shutdownEnabled: true, experimentalVibration: false });
   });
 
   it("does not migrate the former locate-signal warning", async () => {
@@ -104,7 +118,7 @@ describe("low-battery settings", () => {
       ["craftyLowBatteryProtection", JSON.stringify({ threshold: 30, warningEnabled: true, shutdownEnabled: true, deviceWarning: true })],
     ])));
     const module = await import("./lowBatterySettings");
-    expect(module.getLowBatterySettings()).toEqual({ threshold: 30, warningEnabled: false, shutdownEnabled: true });
+    expect(module.getLowBatterySettings()).toEqual({ threshold: 30, warningEnabled: false, shutdownEnabled: true, experimentalVibration: false });
   });
 
   it("falls back to defaults for invalid stored values", async () => {
@@ -127,6 +141,7 @@ describe("low-battery settings", () => {
       threshold: DEFAULT_LOW_BATTERY_SETTINGS.threshold,
       warningEnabled: false,
       shutdownEnabled: true,
+      experimentalVibration: false,
     });
   });
 });

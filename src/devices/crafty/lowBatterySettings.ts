@@ -10,12 +10,14 @@ export interface LowBatterySettings {
   threshold: number;
   warningEnabled: boolean;
   shutdownEnabled: boolean;
+  experimentalVibration?: boolean;
 }
 
 export const DEFAULT_LOW_BATTERY_SETTINGS: LowBatterySettings = {
   threshold: LOW_BATTERY_DEFAULT_THRESHOLD,
   warningEnabled: false,
   shutdownEnabled: false,
+  experimentalVibration: false,
 };
 
 export const isValidLowBatteryThreshold = (value: unknown): value is number =>
@@ -35,6 +37,7 @@ const parseSettings = (raw: string | null): LowBatterySettings => {
       // Do not migrate old phone or locate warnings to the visual warning.
       warningEnabled: parsed.visualWarning === true && parsed.warningEnabled === true,
       shutdownEnabled: parsed.shutdownEnabled === true,
+      experimentalVibration: parsed.experimentalVibration === true,
     };
   } catch {
     return { ...DEFAULT_LOW_BATTERY_SETTINGS };
@@ -76,4 +79,8 @@ export const setLowBatteryWarningEnabled = (enabled: boolean) => {
 
 export const setLowBatteryShutdownEnabled = (enabled: boolean) => {
   persist({ ...settings(), shutdownEnabled: enabled });
+};
+
+export const setLowBatteryExperimentalVibration = (enabled: boolean) => {
+  persist({ ...settings(), experimentalVibration: enabled });
 };

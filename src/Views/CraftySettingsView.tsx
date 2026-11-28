@@ -24,6 +24,7 @@ import {
   LOW_BATTERY_MAX_THRESHOLD,
   LOW_BATTERY_MIN_THRESHOLD,
   setLowBatteryShutdownEnabled,
+  setLowBatteryExperimentalVibration,
   setLowBatteryThreshold,
   setLowBatteryWarningEnabled,
 } from "../devices/crafty/lowBatterySettings";
@@ -166,6 +167,12 @@ export const CraftySettingsView: Component = () => {
             description={m.crafty_lowBatteryWarningHint()}
             checked={lowBattery().warningEnabled}
             onChange={setLowBatteryWarningEnabled}
+          />
+          <SettingSwitch
+            label={m.crafty_lowBatteryExperimentalVibration()}
+            description={m.crafty_lowBatteryExperimentalVibrationHint()}
+            checked={lowBattery().experimentalVibration === true}
+            onChange={setLowBatteryExperimentalVibration}
           />
           <SettingSwitch
             label={m.crafty_lowBatteryShutdown()}

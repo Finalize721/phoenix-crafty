@@ -269,7 +269,7 @@
   "crafty_lowBatteryAppOnly": "Diese Funktionen laufen in der App: Sie benötigen eine aktive Bluetooth-Verbindung und eine laufende App. Die Ausführung im Hintergrund ist Best-Effort und kann bei pausierten mobilen Browsern nicht garantiert werden.",
   "crafty_lowBatteryThreshold": "Akku-Schwelle",
   "crafty_lowBatteryWarning": "Visuelle Akkuwarnung",
-  "crafty_lowBatteryWarningHint": "Zeigt eine Meldung in der App. Keine Vibration und kein Ortungssignal. Ein separater Vibrationsbefehl für den Crafty+ ist noch nicht bestätigt.",
+  "crafty_lowBatteryWarningHint": "Zeigt eine Meldung in der App. Diese Option löst keine Vibration und kein Ortungssignal aus.",
   "crafty_lowBatteryShutdown": "Automatische Heizungsabschaltung",
   "crafty_lowBatteryShutdownHint": "Schaltet die Heizung aus, sobald der Akku die Schwelle unterschreitet oder erreicht und die Zieltemperatur einmal erreicht wurde.",
   "crafty_lowBatteryWarningMessage": "Akku bei {percentage} %.",
@@ -303,5 +303,8 @@
   "settings_colorRgb": "RGB",
   "settings_colorHue": "Farbton",
   "settings_colorSaturation": "Sättigung",
-  "settings_colorValue": "Helligkeit"
+  "settings_colorValue": "Helligkeit",
+  "crafty_lowBatteryExperimentalVibration": "Crafty+-Vibration (experimentell)",
+  "crafty_lowBatteryExperimentalVibrationHint": "Versucht fünf Heizungswechsel (Aus/Ein/Aus/Ein/Aus) mit automatischer Abschaltung, sonst sechs mit abschließendem Ein. Nur bei aktiver Heizung, aktivierter Gerätevibration und sichtbarer App. Tatsächliche Vibration firmwareabhängig und nicht am Gerät getestet. Kann den Abschalttimer zurücksetzen oder die Heizsession unterbrechen; bei Abbruch Heizung prüfen. Kein Ortungssignal.",
+  "crafty_lowBatteryExperimentalVibrationFailed": "Experimentelle Vibration abgebrochen oder nicht bestätigt. Bitte Heizungsstatus prüfen."
 }

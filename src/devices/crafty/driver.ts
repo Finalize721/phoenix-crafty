@@ -1,4 +1,5 @@
 import type PQueue from "p-queue";
+import { runHeaterVibration, VIBRATION_SEQUENCE_LIMIT_MS } from "./heaterVibration";
 import {
   CraftyServiceUUIDs,
   CraftyCharacteristicUUIDs as UUID,
@@ -19,7 +20,10 @@ import {
   encodeTargetTemperature,
   encodeUint16,
   isCraftyPlus,
+  isHeaterActive,
   isOldFirmware,
+  ProjectRegisterBit,
+  StatusRegister2Bit,
   parseBleFirmwareVersion,
   parseSerialNumber,
   parseTargetTemperature,
@@ -160,6 +164,7 @@ export interface CraftyDriver {
   setStatusRegister2(value: number): Promise<void>;
   heaterOn(): Promise<void>;
   heaterOff(): Promise<void>;
+  experimentalVibration(leaveOff: boolean, allowed: () => boolean): Promise<boolean>;
   factoryReset(): Promise<void>;
   /** Re-reads the registers the analysis looks at */
   readDiagnostics(): Promise<void>;
@@ -171,10 +176,12 @@ export interface CraftyDriver {
 export const createCraftyDriver = (
   characteristics: Characteristics,
   info: CraftyInfo,
-  queue: PQueue
+  queue: PQueue,
+  connected: () => boolean = () => false
 ): CraftyDriver => {
   const { firmwareVersion, serialNumber } = info;
   const isOld = isOldFirmware(firmwareVersion);
+  let disposed = false;
   const device = createCharacteristicDevice<
     keyof Characteristics,
     CraftyValues
@@ -217,6 +224,49 @@ export const createCraftyDriver = (
     },
     heaterOn: () => device.write("heaterOn", encodeHeaterCommand()),
     heaterOff: () => device.write("heaterOff", encodeHeaterCommand()),
+    async experimentalVibration(leaveOff, allowed) {
+      const { heaterOn, heaterOff, projectRegister, statusRegister2, battery,
+        autoOffRemaining } = characteristics;
+      if (!isCraftyPlus(firmwareVersion) || !heaterOn || !heaterOff || !autoOffRemaining)
+        return false;
+      const canContinue = () => !disposed && connected() && allowed();
+      const requestedAt = Date.now();
+      const completed = await queue.add(async () => {
+        if (!canContinue() || Date.now() - requestedAt >= VIBRATION_SEQUENCE_LIMIT_MS)
+          throw new Error("Heater experiment cancelled");
+        const readRegister = async (characteristic: Characteristic) => {
+          const value = await characteristic.readValue();
+          if (value.byteLength < 2) throw new Error("Incomplete device status");
+          return parseUint16(value);
+        };
+        const remaining = await readRegister(autoOffRemaining);
+        const status = await readRegister(statusRegister2);
+        if (!canContinue()) throw new Error("Heater experiment cancelled");
+        if (remaining <= VIBRATION_SEQUENCE_LIMIT_MS / 1000 ||
+            (status & StatusRegister2Bit.DISABLE_VIBRATION) !== 0) return false;
+        await runHeaterVibration({
+          allowed: () => canContinue() &&
+            Date.now() - requestedAt < VIBRATION_SEQUENCE_LIMIT_MS,
+          readHeating: async () => {
+            const register = await readRegister(projectRegister);
+            if (register & ProjectRegisterBit.FACTORY_RESET_REQUIRED)
+              throw new Error("Device needs attention");
+            return isHeaterActive(register);
+          },
+          writeHeating: async (on) => {
+            if (on) {
+              const level = await readRegister(battery);
+              if (level <= 0 || level > 100) throw new Error("Invalid battery level");
+            }
+            if (!canContinue() || Date.now() - requestedAt >= VIBRATION_SEQUENCE_LIMIT_MS)
+              throw new Error("Heater experiment cancelled");
+            await (on ? heaterOn : heaterOff).writeValue(encodeHeaterCommand());
+          },
+        }, leaveOff);
+        return true;
+      });
+      return completed === true;
+    },
     async factoryReset() {
       await device.writeSequence([
         ["securityCode", encodeUint16(SecurityCode.FACTORY_RESET)],
@@ -240,7 +290,10 @@ export const createCraftyDriver = (
         await device.read(key);
       }
     },
-    dispose: device.dispose,
+    dispose: async () => {
+      disposed = true;
+      await device.dispose();
+    },
   };
 };
 
@@ -310,6 +363,7 @@ export const connectCrafty = async (
   return createCraftyDriver(
     characteristics,
     { firmwareVersion, serialNumber },
-    queue
+    queue,
+    () => server.connected
   );
 };
