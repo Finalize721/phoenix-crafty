@@ -1,7 +1,7 @@
 import type { CraftyUpdateOrigin } from "./driver";
 import type { LowBatterySettings } from "./lowBatterySettings";
 
-export type LowBatteryErrorReason = "verification" | "warning" | "command" | "confirmation";
+export type LowBatteryErrorReason = "verification" | "command" | "confirmation";
 
 export interface LowBatteryProtectionIo {
   isLoaded: () => boolean;
@@ -17,8 +17,6 @@ export interface LowBatteryProtectionIo {
   refreshLiveState: () => Promise<void>;
   stopSessionExtension: () => void;
   heaterOff: () => Promise<void>;
-  /** Request the existing Crafty+ locate signal, not phone vibration. */
-  warnDevice: () => Promise<void>;
   reportWarning?: (details: { level: number; threshold: number }) => void;
   reportShutdown?: () => void;
   reportError?: (reason: LowBatteryErrorReason) => void;
@@ -90,15 +88,14 @@ export const createLowBatteryProtection = (io: LowBatteryProtectionIo) => {
       handled = true;
       if (settings.warningEnabled) {
         try {
-          await io.warnDevice();
           if (!disposed) io.reportWarning?.({ level: battery.level, threshold: limit });
         } catch {
-          if (!disposed) reportError("warning");
+          // An app notification must not prevent heater shutdown.
         }
       }
 
-      // The locate request is independent of shutdown. Never switch on the
-      // heater or act on a different session after an asynchronous request.
+      // The visual warning is independent of shutdown. Never switch on the
+      // heater or act on a different session.
       if (!stillCurrent(token, limit) || !io.getSettings().shutdownEnabled) return;
       try { io.stopSessionExtension(); } catch { /* still shut down */ }
       try {
