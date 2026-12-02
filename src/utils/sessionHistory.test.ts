@@ -5,6 +5,7 @@ import {
   finishSession,
   MAX_STORED_SESSIONS,
   retainSessions,
+  visibleSessions,
   type Session,
   type SessionReading,
   sanitizeSession,
@@ -133,9 +134,20 @@ describe("sessionHistory", () => {
     const many = Array.from({ length: MAX_STORED_SESSIONS }, (_, i) =>
       session({ id: String(i) })
     );
-    const result = addSession(many, session({ id: "new" }), 0, 30);
+    const result = addSession(many, session({ id: "new" }));
     expect(result).toHaveLength(MAX_STORED_SESSIONS);
     expect(result[0].id).toBe("new");
+  });
+
+  it("retains old sessions from other devices when adding new sessions", () => {
+    const now = 60 * 86400000;
+    const old = session({ id: "old", device: "Crafty+", startedAt: 0 });
+    const recent = session({ id: "recent", device: "Venty", startedAt: now });
+    const stored = addSession([old], recent);
+    expect(stored.map(s => s.id)).toEqual(["recent", "old"]);
+    expect(visibleSessions(stored, now, false, 1)).toEqual([recent]);
+    expect(visibleSessions(stored, now, true, 1)).toEqual([recent, old]);
+    expect(summarize(stored, now, null).sessionsInPeriod).toBe(2);
   });
 
   it("exports CSV with escaped fields", () => {
