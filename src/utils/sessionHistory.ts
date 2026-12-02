@@ -1,5 +1,6 @@
 import {
   getHistoryRetentionDays,
+  getShowAllSessions,
   isWithinHistoryRetention,
 } from "./historyRetention";
 
@@ -153,9 +154,9 @@ export const retainSessions = (
 export const summarize = (
   sessions: Session[],
   now: number,
-  days = getHistoryRetentionDays()
+  days: number | null = getHistoryRetentionDays()
 ): HistorySummary => {
-  const retained = retainSessions(sessions, now, days);
+  const retained = days === null ? sessions : retainSessions(sessions, now, days);
   const heatUps = retained
     .map((s) => s.heatUpSeconds)
     .filter((seconds): seconds is number => seconds !== null);
@@ -186,14 +187,19 @@ export const sanitizeSession = (session: Session): Session =>
 /** Newest first, capped so storage stays small */
 export const addSession = (
   sessions: Session[],
-  session: Session,
-  now = Date.now(),
-  days = getHistoryRetentionDays()
+  session: Session
 ) =>
-  retainSessions([session, ...sessions], now, days).slice(
-    0,
-    MAX_STORED_SESSIONS
-  );
+  [session, ...sessions.filter((previous) => previous.id !== session.id)]
+    .sort((a, b) => b.startedAt - a.startedAt)
+    .slice(0, MAX_STORED_SESSIONS);
+
+/** Display filtering must never mutate or discard stored sessions. */
+export const visibleSessions = (
+  sessions: Session[],
+  now = Date.now(),
+  all = getShowAllSessions(),
+  days = getHistoryRetentionDays()
+) => all ? sessions : retainSessions(sessions, now, days);
 
 const csvField = (value: string | number | null) => {
   const text = value === null ? "" : String(value);

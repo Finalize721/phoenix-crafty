@@ -41,3 +41,14 @@ export const isWithinHistoryRetention = (
   Number.isFinite(timestamp) &&
   timestamp <= now &&
   now - timestamp <= days * DAY_MS;
+
+// Display preference only; never used to delete sessions or change ETA data.
+const [showAllSessions, setShowAllSessionsValue] = createSignal((() => {
+  try { return localStorage.getItem("showAllSessions") !== "false"; }
+  catch { return true; }
+})());
+export const getShowAllSessions = showAllSessions;
+export const setShowAllSessions = (enabled: boolean) => {
+  try { localStorage.setItem("showAllSessions", String(enabled)); } catch {}
+  setShowAllSessionsValue(enabled);
+};

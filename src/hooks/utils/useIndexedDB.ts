@@ -46,7 +46,7 @@ export const loadFromDB = async <T>(key: string): Promise<T | null> => {
   const store = transaction.objectStore(STORE_NAME);
   const request = store.get(key);
   return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result || null);
+    request.onsuccess = () => resolve(request.result ?? null);
     request.onerror = () => reject(request.error);
   });
 };
@@ -72,15 +72,19 @@ type Update<T> = T | ((prev: T) => T);
  * @param defaultValue - The value until something is stored.
  * @returns A getter and a setter, like a signal.
  */
-export const useIndexedDB = <T>(key: string, defaultValue: T) => {
+export const useIndexedDB = <T>(key: string, defaultValue: T, validate?: (value: T) => boolean) => {
   const [value, setValue] = createSignal<T>(defaultValue);
+  const [status, setStatus] = createSignal<"loading" | "ready" | "error">("loading");
+  const [saveError, setSaveError] = createSignal(false);
+  let loading = false;
   let loaded = false;
   const pending: ((prev: T) => T)[] = [];
 
   const persist = (next: T) =>
-    saveToDB(key, next).catch((error) =>
-      console.error(`Error saving ${key} to IndexedDB:`, error)
-    );
+    saveToDB(key, next).then(() => setSaveError(false)).catch((error) => {
+      setSaveError(true);
+      console.error(`Error saving ${key} to IndexedDB:`, error);
+    });
 
   const set = (next: Update<T>): T => {
     const update =
@@ -91,24 +95,34 @@ export const useIndexedDB = <T>(key: string, defaultValue: T) => {
     return result;
   };
 
-  onMount(async () => {
+  const retry = async () => {
+    if (loaded || loading) return;
+    loading = true;
+    setStatus("loading");
     try {
       const stored = await loadFromDB<T>(key);
       if (stored !== null) {
+        if (validate && !validate(stored)) throw new Error("Invalid stored data");
         const merged = pending.reduce<T>(
           (prev, update) => update(prev),
           stored
         );
         setValue((() => merged) as Parameters<typeof setValue>[0]);
       }
+      loaded = true;
       if (pending.length > 0) persist(value());
+      pending.length = 0;
+      setStatus("ready");
     } catch (error) {
+      // A failed read is NOT an empty database. Keep queued changes and do
+      // not overwrite existing data until a successful read.
+      setStatus("error");
       console.error(`Error loading ${key} from IndexedDB:`, error);
     } finally {
-      loaded = true;
-      pending.length = 0;
+      loading = false;
     }
-  });
+  };
+  onMount(() => { void retry(); });
 
-  return [value, set] as const;
+  return [value, set, { status, saveError, retry }] as const;
 };

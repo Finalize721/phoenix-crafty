@@ -9,6 +9,8 @@ import {
 import { useToast } from "../provider/ToastProvider";
 import {
   getHistoryRetentionDays,
+  getShowAllSessions,
+  setShowAllSessions,
   MAX_HISTORY_RETENTION_DAYS,
   setHistoryRetentionDays,
 } from "../utils/historyRetention";
@@ -48,19 +50,15 @@ export const AppSettingsSection = () => {
 
   const updateRetentionInput = (value: string) => {
     setRetentionInput(value);
-    if (!/^\d+$/.test(value)) return;
-    setHistoryRetentionDays(Number(value));
+    // Commit once on blur, not while typing an intermediate number.
   };
 
   const restoreRetentionInput = () => {
     const days = Number(retentionInput());
-    if (
-      !Number.isInteger(days) ||
-      days < 1 ||
-      days > MAX_HISTORY_RETENTION_DAYS
-    ) {
-      setRetentionInput(String(getHistoryRetentionDays()));
+    if (Number.isInteger(days) && days >= 1 && days <= MAX_HISTORY_RETENTION_DAYS) {
+      setHistoryRetentionDays(days);
     }
+    setRetentionInput(String(getHistoryRetentionDays()));
   };
 
   return (
@@ -107,6 +105,12 @@ export const AppSettingsSection = () => {
           setSoundPreference(enabled);
           setSound(enabled);
         }}
+      />
+      <SettingSwitch
+        label={m.settings_showAllSessions()}
+        description={m.settings_showAllSessionsHint()}
+        checked={getShowAllSessions()}
+        onChange={setShowAllSessions}
       />
       <SettingRow
         label={m.settings_historyRetention()}

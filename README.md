@@ -18,7 +18,7 @@ An unofficial, Crafty+-focused fork of [Reactive Volcano App](https://github.com
 | Low-battery actions | Enable optional visual warnings, experimental heater-transition vibration and automatic heater shutdown at a configurable battery threshold (1–99%, default 15%). All three are off by default. |
 | Experimental session extension | Opt-in, bounded attempts to reset the supported five-minute auto-off timer (15, 30, 45 or 60 minutes), with timer readback checks. |
 | Appearance | Three color palettes, custom base/accent colors, persistent light/dark mode and updated startup artwork/icons. |
-| History & reliability | Configurable history retention, fresh Bluetooth telemetry on returning to the foreground, and more detailed charging observation checks. |
+| History & reliability | All-device session history, non-destructive session display filtering, JSON backup, configurable battery history retention, fresh Bluetooth telemetry on returning to the foreground, and more detailed charging observation checks. |
 
 The fork builds on upstream's existing device controls, session history, remembered-device support and automatic reconnection after a dropped connection. It is primarily developed and exercised with Crafty+; other upstream-supported devices have not been independently validated for this fork.
 
@@ -47,7 +47,7 @@ The app remembers the device ID locally, then uses `navigator.bluetooth.getDevic
 
 All automatic actions are app-side and require a running app and active Bluetooth connection. Android can suspend or terminate the browser in the background. Do not rely on these features as safety mechanisms or leave the device unattended.
 
-Battery history and preferences are stored in the browser. The diagnostic export is local and can contain device identifiers and timestamps; review it before sharing.
+Heater sessions share one local IndexedDB history (up to 300 sessions) across devices. The session display period no longer deletes older sessions, and all stored sessions are shown by default. Export a JSON backup from the History menu. Battery history and preferences are stored in the browser. The diagnostic export is local and can contain device identifiers and timestamps; review it before sharing.
 
 ## Development
 

@@ -18,7 +18,7 @@ Inoffizieller, auf den Crafty+ ausgerichteter Fork der [Reactive Volcano App](ht
 | Akkugrenze | Visuelle Akkuwarnung, experimentelle Vibration durch Heizungswechsel und automatische Heizungsabschaltung aktivierbar, bei frei wählbarer Akkugrenze (1–99 %, Standard 15 %). Alle drei standardmäßig aus. |
 | Experimentelle Session-Verlängerung | Zeitlich begrenzter Versuch (15, 30, 45 oder 60 Minuten), den unterstützten Fünf-Minuten-Abschalttimer mit Rückleseprüfung zurückzusetzen. |
 | Oberfläche | Drei Farbpaletten, eigene Grund- und Akzentfarben, dauerhaft gespeicherter Hell-/Dunkelmodus und neues Startbild/App-Symbole. |
-| Verlauf und Zuverlässigkeit | Einstellbare Aufbewahrungsdauer, erneutes Auslesen der Bluetooth-Werte bei Rückkehr zur App und genauere Prüfung von Akku-Beobachtungen. |
+| Verlauf und Zuverlässigkeit | Gemeinsamer Session-Verlauf aller Geräte, nicht löschender Anzeigefilter, JSON-Sicherung, einstellbare Akku-Aufbewahrungsdauer, erneutes Auslesen der Bluetooth-Werte bei Rückkehr zur App und genauere Prüfung von Akku-Beobachtungen. |
 
 Der Fork baut auf der vorhandenen Gerätesteuerung, Session-Historie, Gerätewiedererkennung und automatischen Wiederverbindung nach Verbindungsabbrüchen des Originalprojekts auf. Er wird hauptsächlich für den Crafty+ entwickelt und genutzt. Andere vom Original unterstützte Geräte wurden für diesen Fork nicht unabhängig validiert.
 
@@ -74,3 +74,5 @@ Pull Requests durchlaufen automatisierte Tests und den Produktions-Build. Pushes
 Crafty Atelier basiert auf der [Reactive Volcano App](https://github.com/firsttris/reactive-volcano-app) von Tristan Teufel und Mitwirkenden. Die [ursprüngliche README](https://github.com/firsttris/reactive-volcano-app#readme) und [Upstream-Dokumentation](https://firsttris.github.io/reactive-volcano-app/docs/) enthalten die vollständige Geräteübersicht, Plattformunterstützung, Self-Hosting und Protokolldetails. Diese Dokumentation beschreibt das Originalprojekt und nicht zwingend alle Ergänzungen des Forks.
 
 Lizenziert unter [AGPL-3.0](LICENSE), ursprüngliches Copyright und Lizenz bleiben erhalten. Unabhängiges, inoffizielles Projekt ohne Verbindung zur Storz & Bickel GmbH und ohne deren Unterstützung oder Autorisierung. CRAFTY, VOLCANO, VENTY, VEAZY und STORZ & BICKEL sind Marken ihrer jeweiligen Inhaber. Ohne Gewährleistung; Nutzung auf eigenes Risiko.
+
+Heizsessions werden geräteübergreifend in einer lokalen IndexedDB gespeichert (bis zu 300 Sessions). Der Session-Anzeigezeitraum löscht keine älteren Einträge mehr. Standardmäßig werden alle gespeicherten Sessions angezeigt. Eine JSON-Sicherung ist über das Verlaufsmenü möglich. Die Akkuhistorie bleibt separat.
