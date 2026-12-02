@@ -160,7 +160,8 @@ test("stored sessions from all devices survive reselecting a device and changing
   await page.getByRole("button", { name: "Show all stored sessions" }).click();
   await expect(page.locator("main li")).toHaveCount(2);
   await expect(page.locator("main li").filter({ hasText: "Venty" })).toBeVisible();
-  await page.getByRole("button", { name: "Disconnect" }).click();
+  await page.getByRole("button", { name: "Disconnect", exact: true }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Disconnect", exact: true }).click();
   await page.waitForURL(/connect/);
   // Simulate a fresh chooser selection instead of relying on remembered permission.
   await page.getByRole("button", { name: /^(Connect device|Search for device|Choose another device)$/i }).click();
