@@ -194,6 +194,24 @@ describe("useIndexedDB", () => {
       dispose();
     });
 
+    it("never overwrites existing history after a failed initial read", async () => {
+      mockControl.getStoreData().set("history", [1, 2]);
+      mockControl.setError("temporary read failure");
+      const { hook, dispose } = mount<number[]>("history", []);
+      await settle();
+      expect(hook[2].status()).toBe("error");
+      hook[1]((prev) => [...prev, 3]);
+      await settle();
+      expect(mockControl.getStoreData().get("history")).toEqual([1, 2]);
+      mockControl.clearError();
+      await hook[2].retry();
+      await settle();
+      expect(hook[2].status()).toBe("ready");
+      expect(hook[0]()).toEqual([1, 2, 3]);
+      expect(mockControl.getStoreData().get("history")).toEqual([1, 2, 3]);
+      dispose();
+    });
+
     it("does not store the default before anything changed", async () => {
       const { dispose } = mount("untouched", "default");
       await settle();
