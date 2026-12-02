@@ -26,7 +26,7 @@ import { m } from "../paraglide/messages";
 import { getLocale } from "../paraglide/runtime";
 import { useHistory } from "../provider/HistoryProvider";
 import { useTemperatureFormat } from "../provider/LiveSessionProvider";
-import { getHistoryRetentionDays } from "../utils/historyRetention";
+import { getHistoryRetentionDays, getShowAllSessions, setShowAllSessions } from "../utils/historyRetention";
 import {
   type Session,
   sessionsToCsv,
@@ -70,14 +70,22 @@ const timeLabel = (time: number) =>
     minute: "2-digit",
   }).format(time);
 
-const downloadCsv = (sessions: Session[]) => {
-  const blob = new Blob([sessionsToCsv(sessions)], { type: "text/csv" });
+const download = (blob: Blob, filename: string) => {
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
-  link.download = `sessions_${new Date().toISOString().split("T")[0]}.csv`;
+  link.download = filename;
   link.click();
-  URL.revokeObjectURL(link.href);
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 };
+
+const downloadCsv = (sessions: Session[]) => {
+  const blob = new Blob([sessionsToCsv(sessions)], { type: "text/csv" });
+  download(blob, `sessions_${new Date().toISOString().split("T")[0]}.csv`);
+};
+const downloadJson = (sessions: Session[]) => download(
+  new Blob([JSON.stringify({ version: 1, sessions }, null, 2)], { type: "application/json" }),
+  `sessions_backup_${new Date().toISOString().split("T")[0]}.json`
+);
 
 /** Small curve of one session, scaled to its own range */
 const Sparkline = (props: { samples: [number, number][] }) => {
@@ -167,7 +175,7 @@ export const HistoryView = () => {
   const [confirmClear, setConfirmClear] = createSignal(false);
 
   const summary = createMemo(() =>
-    summarize(history.sessions(), Date.now(), getHistoryRetentionDays())
+    summarize(history.sessions(), Date.now(), getShowAllSessions() ? null : getHistoryRetentionDays())
   );
 
   const days = createMemo(() => {
@@ -190,7 +198,7 @@ export const HistoryView = () => {
     <>
       <PageTitle
         actions={
-          <Show when={history.sessions().length > 0}>
+          <Show when={history.allSessions().length > 0}>
             <DropdownMenu placement="bottom-end">
               <DropdownMenuTrigger
                 as={Button}
@@ -203,14 +211,19 @@ export const HistoryView = () => {
               </DropdownMenuTrigger>
               <DropdownMenuContent>
                 <DropdownMenuItem
-                  onSelect={() => downloadCsv(history.sessions())}
+                  onSelect={() => downloadCsv(history.allSessions())}
                 >
                   <Download />
                   {m.history_export()}
                 </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => downloadJson(history.allSessions())}>
+                  <Download />
+                  {m.history_backup()}
+                </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   class="text-destructive data-[highlighted]:text-destructive [&_svg]:text-destructive"
+                  disabled={history.status() !== "ready"}
                   onSelect={() => setConfirmClear(true)}
                 >
                   <Trash />
@@ -224,9 +237,21 @@ export const HistoryView = () => {
         {m.nav_history()}
       </PageTitle>
 
+      <Show when={history.status() === "loading"}>
+        <p role="status" class="text-sm text-muted-foreground">{m.history_loading()}</p>
+      </Show>
+      <Show when={history.status() === "error"}>
+        <Card class="flex flex-col gap-2 p-4" role="alert">
+          <p>{m.history_loadFailed()}</p>
+          <Button onClick={() => void history.retry()}>{m.history_retry()}</Button>
+        </Card>
+      </Show>
+      <Show when={history.saveError()}>
+        <Card class="p-4" role="alert">{m.history_saveFailed()}</Card>
+      </Show>
       <section class="flex flex-col gap-2">
         <h2 class="mx-1 font-medium text-muted-foreground text-xs uppercase tracking-[0.08em]">
-          {getHistoryRetentionDays() === 1
+          {getShowAllSessions() ? m.history_allSessions() : getHistoryRetentionDays() === 1
             ? m.history_lastDay()
             : m.history_lastDays({ days: getHistoryRetentionDays() })}
         </h2>
@@ -245,12 +270,18 @@ export const HistoryView = () => {
         </div>
       </section>
 
+      <Show when={!getShowAllSessions() && history.allSessions().length > history.sessions().length}>
+        <Button variant="outline" onClick={() => setShowAllSessions(true)}>
+          {m.settings_showAllSessions()}
+        </Button>
+      </Show>
+      <Show when={history.status() === "ready" || days().length > 0}>
       <Show
         when={days().length > 0}
         fallback={
           <div class="flex flex-col items-center gap-3 rounded-card border border-dashed px-6 py-12 text-center text-muted-foreground text-sm">
             <History class="size-6" />
-            {m.history_empty()}
+            {history.allSessions().length > 0 ? m.history_noSessionsInPeriod() : m.history_empty()}
           </div>
         }
       >
@@ -272,6 +303,7 @@ export const HistoryView = () => {
         </For>
       </Show>
 
+      </Show>
       <AlertDialog open={confirmClear()} onOpenChange={setConfirmClear}>
         <AlertDialogContent>
           <AlertDialogHeader>
