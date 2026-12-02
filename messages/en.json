@@ -229,8 +229,8 @@
   "settings_effectsSubtle": "Subtle",
   "settings_effectsStrong": "Strong",
   "settings_effectsHint": "Glow and animations on this device",
-  "settings_historyRetention": "History retention",
-  "settings_historyRetentionHint": "Older heater sessions and battery readings are removed automatically. Choose 1 to {max} days.",
+  "settings_historyRetention": "Battery history retention / session display period",
+  "settings_historyRetentionHint": "Older battery readings are removed. Heater sessions are only filtered when Show all stored sessions is off. Choose 1 to {max} days.",
   "settings_days": "days",
   "settings_colorPalette": "COLOR PALETTE",
   "settings_accentColor": "Accent color",
@@ -306,5 +306,14 @@
   "settings_colorValue": "Brightness",
   "crafty_lowBatteryExperimentalVibration": "Crafty+ vibration (experimental)",
   "crafty_lowBatteryExperimentalVibrationHint": "Attempts five heater transitions (off/on/off/on/off) with automatic shutdown enabled, or six ending on without it. Only with active heating, device vibration enabled and the app visible. Actual vibration is firmware-dependent and untested on hardware. May reset the device timer or interrupt heating; on cancellation check the heater. Never uses the locate signal.",
-  "crafty_lowBatteryExperimentalVibrationFailed": "Experimental vibration interrupted or not confirmed. Check the heater state."
+  "crafty_lowBatteryExperimentalVibrationFailed": "Experimental vibration interrupted or not confirmed. Check the heater state.",
+  "settings_showAllSessions": "Show all stored sessions",
+  "settings_showAllSessionsHint": "Includes every device and all dates. The existing limit of 300 stored sessions still applies. Changing this view does not delete sessions.",
+  "history_allSessions": "All stored sessions",
+  "history_backup": "Back up all sessions (JSON)",
+  "history_loading": "Loading saved sessions…",
+  "history_loadFailed": "Could not read the saved history. Your previous sessions may still exist. Do not clear browser data.",
+  "history_retry": "Retry loading history",
+  "history_saveFailed": "New sessions could not be saved. Export a JSON backup before closing the app.",
+  "history_noSessionsInPeriod": "No sessions in this display period. Older sessions are still stored."
 }
