@@ -124,3 +124,51 @@ test.describe("Android remembered-device startup", () => {
     }).bluetooth._requestDeviceCalls)).toBe(0);
   });
 });
+
+test("stored sessions from all devices survive reselecting a device and changing the display period", async ({ page, bluetoothDevice }) => {
+  await bluetoothDevice("CRAFTY");
+  await page.goto("/");
+  await page.evaluate(async () => {
+    localStorage.setItem("historyRetentionDays", "1");
+    localStorage.setItem("showAllSessions", "false");
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open("VolcanoWorkflowDB", 3);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+      request.onupgradeneeded = () => {
+        if (!request.result.objectStoreNames.contains("keyValueStore"))
+          request.result.createObjectStore("keyValueStore");
+      };
+    });
+    const base = { durationSeconds: 180, maxTarget: 185, peakTemp: 186, heatUpSeconds: 40, pumpCycles: 0, samples: [[0, 25], [180, 185]] };
+    await new Promise<void>((resolve, reject) => {
+      const transaction = db.transaction("keyValueStore", "readwrite");
+      transaction.objectStore("keyValueStore").put([
+        { ...base, id: "recent-crafty", device: "Crafty+", startedAt: Date.now() - 60000 },
+        { ...base, id: "older-venty", device: "Venty", startedAt: Date.now() - 40 * 86400000 },
+      ], "sessionHistory");
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+    });
+    db.close();
+  });
+  await page.reload();
+  await page.getByRole("button", { name: /^connect device$/i }).click();
+  await page.waitForURL(/crafty/);
+  await page.getByRole("link", { name: "History", exact: true }).click();
+  await expect(page.locator("main li")).toHaveCount(1);
+  await page.getByRole("button", { name: "Show all stored sessions" }).click();
+  await expect(page.locator("main li")).toHaveCount(2);
+  await expect(page.locator("main li").filter({ hasText: "Venty" })).toBeVisible();
+  await page.getByRole("button", { name: "Disconnect" }).click();
+  await page.waitForURL(/connect/);
+  // Simulate a fresh chooser selection instead of relying on remembered permission.
+  await page.getByRole("button", { name: /^(Connect device|Search for device|Choose another device)$/i }).click();
+  await page.waitForURL(/crafty/);
+  await page.getByRole("link", { name: "History", exact: true }).click();
+  await expect(page.locator("main li")).toHaveCount(2);
+  await page.getByRole("button", { name: "History actions" }).click();
+  const download = page.waitForEvent("download");
+  await page.getByRole("menuitem", { name: "Back up all sessions (JSON)" }).click();
+  expect((await download).suggestedFilename()).toMatch(/^sessions_backup_.*\.json$/);
+});
