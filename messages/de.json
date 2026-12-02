@@ -229,8 +229,8 @@
   "settings_effectsSubtle": "Dezent",
   "settings_effectsStrong": "Kräftig",
   "settings_effectsHint": "Leuchten und Animationen auf diesem Gerät",
-  "settings_historyRetention": "Verlaufsaufbewahrung",
-  "settings_historyRetentionHint": "Ältere Heizsitzungen und Akkuwerte werden automatisch gelöscht. Wähle 1 bis {max} Tage.",
+  "settings_historyRetention": "Akku-Aufbewahrung / Session-Anzeigezeitraum",
+  "settings_historyRetentionHint": "Ältere Akkuwerte werden gelöscht. Heizsessions werden nur gefiltert, wenn die Anzeige aller Sessions deaktiviert ist. Wähle 1 bis {max} Tage.",
   "settings_days": "Tage",
   "settings_colorPalette": "FARBPALETTE",
   "settings_accentColor": "Akzentfarbe",
@@ -306,5 +306,14 @@
   "settings_colorValue": "Helligkeit",
   "crafty_lowBatteryExperimentalVibration": "Crafty+-Vibration (experimentell)",
   "crafty_lowBatteryExperimentalVibrationHint": "Versucht fünf Heizungswechsel (Aus/Ein/Aus/Ein/Aus) mit automatischer Abschaltung, sonst sechs mit abschließendem Ein. Nur bei aktiver Heizung, aktivierter Gerätevibration und sichtbarer App. Tatsächliche Vibration firmwareabhängig und nicht am Gerät getestet. Kann den Abschalttimer zurücksetzen oder die Heizsession unterbrechen; bei Abbruch Heizung prüfen. Kein Ortungssignal.",
-  "crafty_lowBatteryExperimentalVibrationFailed": "Experimentelle Vibration abgebrochen oder nicht bestätigt. Bitte Heizungsstatus prüfen."
+  "crafty_lowBatteryExperimentalVibrationFailed": "Experimentelle Vibration abgebrochen oder nicht bestätigt. Bitte Heizungsstatus prüfen.",
+  "settings_showAllSessions": "Alle gespeicherten Sessions anzeigen",
+  "settings_showAllSessionsHint": "Alle Geräte und Zeiträume. Die bisherige Grenze von 300 gespeicherten Sessions gilt weiterhin. Diese Ansicht löscht keine Sessions.",
+  "history_allSessions": "Alle gespeicherten Sessions",
+  "history_backup": "Alle Sessions sichern (JSON)",
+  "history_loading": "Gespeicherte Sessions werden geladen…",
+  "history_loadFailed": "Der gespeicherte Verlauf konnte nicht gelesen werden. Frühere Sessions könnten noch vorhanden sein. Browserdaten nicht löschen.",
+  "history_retry": "Verlauf erneut laden",
+  "history_saveFailed": "Neue Sessions konnten nicht gespeichert werden. Sichere sie vor dem Schließen der App als JSON.",
+  "history_noSessionsInPeriod": "Keine Sessions in diesem Anzeigezeitraum. Ältere Sessions bleiben gespeichert."
 }
