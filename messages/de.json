@@ -308,12 +308,16 @@
   "crafty_lowBatteryExperimentalVibrationHint": "Versucht fünf Heizungswechsel (Aus/Ein/Aus/Ein/Aus) mit automatischer Abschaltung, sonst sechs mit abschließendem Ein. Nur bei aktiver Heizung, aktivierter Gerätevibration und sichtbarer App. Tatsächliche Vibration firmwareabhängig und nicht am Gerät getestet. Kann den Abschalttimer zurücksetzen oder die Heizsession unterbrechen; bei Abbruch Heizung prüfen. Kein Ortungssignal.",
   "crafty_lowBatteryExperimentalVibrationFailed": "Experimentelle Vibration abgebrochen oder nicht bestätigt. Bitte Heizungsstatus prüfen.",
   "settings_showAllSessions": "Alle gespeicherten Sessions anzeigen",
-  "settings_showAllSessionsHint": "Alle Geräte und Zeiträume. Die bisherige Grenze von 300 gespeicherten Sessions gilt weiterhin. Diese Ansicht löscht keine Sessions.",
+  "settings_showAllSessionsHint": "Alle Geräte und Zeiträume. Keine feste Session-Obergrenze. Diese Ansicht löscht keine Sessions.",
   "history_allSessions": "Alle gespeicherten Sessions",
   "history_backup": "Alle Sessions sichern (JSON)",
   "history_loading": "Gespeicherte Sessions werden geladen…",
   "history_loadFailed": "Der gespeicherte Verlauf konnte nicht gelesen werden. Frühere Sessions könnten noch vorhanden sein. Browserdaten nicht löschen.",
   "history_retry": "Verlauf erneut laden",
   "history_saveFailed": "Neue Sessions konnten nicht gespeichert werden. Sichere sie vor dem Schließen der App als JSON.",
-  "history_noSessionsInPeriod": "Keine Sessions in diesem Anzeigezeitraum. Ältere Sessions bleiben gespeichert."
+  "history_noSessionsInPeriod": "Keine Sessions in diesem Anzeigezeitraum. Ältere Sessions bleiben gespeichert.",
+  "history_pagination": "Verlaufsseiten",
+  "history_previousPage": "Neuere",
+  "history_nextPage": "Ältere",
+  "history_page": "Seite {current} von {total}"
 }
