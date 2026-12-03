@@ -47,7 +47,7 @@ The app remembers the device ID locally, then uses `navigator.bluetooth.getDevic
 
 All automatic actions are app-side and require a running app and active Bluetooth connection. Android can suspend or terminate the browser in the background. Do not rely on these features as safety mechanisms or leave the device unattended.
 
-Heater sessions share one local IndexedDB history (up to 300 sessions) across devices. The session display period no longer deletes older sessions, and all stored sessions are shown by default. Export a JSON backup from the History menu. Battery history and preferences are stored in the browser. The diagnostic export is local and can contain device identifiers and timestamps; review it before sharing.
+Heater sessions share one local IndexedDB history across devices, without a fixed session count limit (subject to browser storage availability). History renders 100 sessions per page; summaries and exports still cover the full applicable history. The session display period no longer deletes older sessions, and all stored sessions are shown by default. Export a JSON backup from the History menu. Battery history and preferences are stored in the browser. The diagnostic export is local and can contain device identifiers and timestamps; review it before sharing.
 
 ## Development
 
