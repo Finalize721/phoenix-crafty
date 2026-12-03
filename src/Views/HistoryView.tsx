@@ -2,7 +2,7 @@ import Download from "lucide-solid/icons/download";
 import Ellipsis from "lucide-solid/icons/ellipsis";
 import History from "lucide-solid/icons/rotate-ccw-clock";
 import Trash from "lucide-solid/icons/trash";
-import { createMemo, createSignal, For, type JSX, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, type JSX, Show } from "solid-js";
 import { PageTitle } from "../components/DeviceShell";
 import {
   AlertDialog,
@@ -170,9 +170,21 @@ const SessionRow = (props: { session: Session }) => {
   );
 };
 
+const PAGE_SIZE = 100;
+
 export const HistoryView = () => {
   const history = useHistory();
   const [confirmClear, setConfirmClear] = createSignal(false);
+  const [page, setPage] = createSignal(0);
+  const pageCount = createMemo(() => Math.max(1, Math.ceil(history.sessions().length / PAGE_SIZE)));
+  createEffect(() => {
+    if (page() >= pageCount()) setPage(pageCount() - 1);
+  });
+  const pageSessions = createMemo(() => history.sessions().slice(page() * PAGE_SIZE, (page() + 1) * PAGE_SIZE));
+  const changePage = (next: number) => {
+    setPage(Math.max(0, Math.min(next, pageCount() - 1)));
+    document.querySelector("main")?.scrollIntoView({ block: "start" });
+  };
 
   const summary = createMemo(() =>
     summarize(history.sessions(), Date.now(), getShowAllSessions() ? null : getHistoryRetentionDays())
@@ -180,7 +192,7 @@ export const HistoryView = () => {
 
   const days = createMemo(() => {
     const groups: { key: string; label: string; sessions: Session[] }[] = [];
-    for (const session of history.sessions()) {
+    for (const session of pageSessions()) {
       const key = dayKey(session.startedAt);
       const group = groups.find((g) => g.key === key);
       if (group) group.sessions.push(session);
@@ -271,7 +283,7 @@ export const HistoryView = () => {
       </section>
 
       <Show when={!getShowAllSessions() && history.allSessions().length > history.sessions().length}>
-        <Button variant="outline" onClick={() => setShowAllSessions(true)}>
+        <Button variant="outline" onClick={() => { setPage(0); setShowAllSessions(true); }}>
           {m.settings_showAllSessions()}
         </Button>
       </Show>
@@ -303,6 +315,13 @@ export const HistoryView = () => {
         </For>
       </Show>
 
+      </Show>
+      <Show when={pageCount() > 1}>
+        <nav class="flex items-center justify-between gap-2" aria-label={m.history_pagination()}>
+          <Button variant="outline" size="sm" disabled={page() === 0} onClick={() => changePage(page() - 1)}>{m.history_previousPage()}</Button>
+          <span class="text-xs text-muted-foreground tabular-nums" aria-live="polite">{m.history_page({ current: page() + 1, total: pageCount() })}</span>
+          <Button variant="outline" size="sm" disabled={page() >= pageCount() - 1} onClick={() => changePage(page() + 1)}>{m.history_nextPage()}</Button>
+        </nav>
       </Show>
       <AlertDialog open={confirmClear()} onOpenChange={setConfirmClear}>
         <AlertDialogContent>

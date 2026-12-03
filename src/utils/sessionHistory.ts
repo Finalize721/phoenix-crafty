@@ -47,7 +47,6 @@ export interface Session {
 export const SAMPLE_INTERVAL_MS = 5_000;
 // Shorter sessions are mostly accidental taps on the heater
 export const MIN_SESSION_SECONDS = 30;
-export const MAX_STORED_SESSIONS = 300;
 export const MAX_SESSION_POINTS = 120;
 // Anything above is an "unknown" marker from the device, not a temperature
 export const MAX_PLAUSIBLE_TEMP = 300;
@@ -184,14 +183,13 @@ export const sanitizeSession = (session: Session): Session =>
         samples: session.samples.filter(([, temp]) => isPlausibleTemp(temp)),
       };
 
-/** Newest first, capped so storage stays small */
+/** Newest first, without discarding older records. */
 export const addSession = (
   sessions: Session[],
   session: Session
 ) =>
   [session, ...sessions.filter((previous) => previous.id !== session.id)]
-    .sort((a, b) => b.startedAt - a.startedAt)
-    .slice(0, MAX_STORED_SESSIONS);
+    .sort((a, b) => b.startedAt - a.startedAt);
 
 /** Display filtering must never mutate or discard stored sessions. */
 export const visibleSessions = (

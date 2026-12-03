@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "./helpers/fixtures";
 
 test.use({ locale: "en-US" });
@@ -172,4 +173,51 @@ test("stored sessions from all devices survive reselecting a device and changing
   const download = page.waitForEvent("download");
   await page.getByRole("menuitem", { name: "Back up all sessions (JSON)" }).click();
   expect((await download).suggestedFilename()).toMatch(/^sessions_backup_.*\.json$/);
+});
+
+test("large history stays paginated and full exports include every session", async ({ page, bluetoothDevice }) => {
+  await bluetoothDevice("CRAFTY");
+  await page.goto("/");
+  await page.evaluate(async () => {
+    localStorage.setItem("showAllSessions", "true");
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open("VolcanoWorkflowDB", 3);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+      request.onupgradeneeded = () => {
+        if (!request.result.objectStoreNames.contains("keyValueStore"))
+          request.result.createObjectStore("keyValueStore");
+      };
+    });
+    const records = Array.from({ length: 301 }, (_, i) => ({
+      id: String(i), device: i === 300 ? "Oldest device" : "Crafty+",
+      startedAt: Date.now() - (i + 1) * 86400000,
+      durationSeconds: 180, maxTarget: 185, peakTemp: 186,
+      heatUpSeconds: 40, pumpCycles: 0, samples: [[0, 25], [180, 185]],
+    }));
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("keyValueStore", "readwrite");
+      tx.objectStore("keyValueStore").put(records, "sessionHistory");
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  });
+  await page.reload();
+  await page.getByRole("button", { name: /^connect device$/i }).click();
+  await page.waitForURL(/crafty/);
+  await page.getByRole("link", { name: "History", exact: true }).click();
+  await expect(page.locator("main li")).toHaveCount(100);
+  await expect(page.getByText("301", { exact: true })).toBeVisible();
+  const older = page.getByRole("button", { name: "Older", exact: true });
+  for (let i = 0; i < 3; i++) await older.click();
+  await expect(page.getByText("Page 4 of 4")).toBeVisible();
+  await expect(page.locator("main li")).toHaveCount(1);
+  await expect(page.locator("main li").first()).toContainText("Oldest device");
+  await expect(older).toBeDisabled();
+  await page.getByRole("button", { name: "History actions" }).click();
+  const downloading = page.waitForEvent("download");
+  await page.getByRole("menuitem", { name: "Back up all sessions (JSON)" }).click();
+  const file = await (await downloading).path();
+  expect(JSON.parse(await readFile(file!, "utf8")).sessions).toHaveLength(301);
 });
