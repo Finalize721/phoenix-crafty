@@ -3,7 +3,6 @@ import {
   addSession,
   downsample,
   finishSession,
-  MAX_STORED_SESSIONS,
   retainSessions,
   visibleSessions,
   type Session,
@@ -130,12 +129,15 @@ describe("sessionHistory", () => {
     expect(retained.map(({ id }) => id)).toEqual(["inside"]);
   });
 
-  it("keeps the newest sessions first and caps the list", () => {
-    const many = Array.from({ length: MAX_STORED_SESSIONS }, (_, i) =>
-      session({ id: String(i) })
+  it("keeps all 3651 sessions, sorted newest first, without a storage cap", () => {
+    const many = Array.from({ length: 3650 }, (_, i) =>
+      session({ id: String(i), startedAt: i })
     );
-    const result = addSession(many, session({ id: "new" }));
-    expect(result).toHaveLength(MAX_STORED_SESSIONS);
+    const result = addSession(many, session({ id: "new", startedAt: 3650 }));
+    expect(result).toHaveLength(3651);
+    expect(result[result.length - 1].id).toBe("0");
+    expect(summarize(result, 3650, null).sessionsInPeriod).toBe(3651);
+    expect(sessionsToCsv(result).split("\n")).toHaveLength(3652);
     expect(result[0].id).toBe("new");
   });
 
